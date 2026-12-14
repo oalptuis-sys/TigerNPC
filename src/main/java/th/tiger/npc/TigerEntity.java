@@ -1,97 +1,97 @@
 package th.tiger.npc;
 
+import com.mojang.brigadier.arguments.StringArgumentType;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder;
+import net.minecraft.entity.EntityDimensions;
 import net.minecraft.entity.EntityType;
-import net.minecraft.entity.attribute.DefaultAttributeContainer;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.ai.goal.LookAtEntityGoal;
-import net.minecraft.entity.ai.goal.LookAroundGoal;
-import net.minecraft.entity.ai.goal.WanderAroundFarGoal;
-import net.minecraft.entity.mob.PathAwareEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
+import net.minecraft.entity.SpawnGroup;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.world.World;
-import net.minecraft.util.math.Box;
-import java.util.Comparator;
-import java.util.UUID;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
 
-public class TigerEntity extends PathAwareEntity {
-    private boolean following = false;
-    private UUID targetPlayer;
-    private int chatCooldown = 0;
+import static net.minecraft.server.command.CommandManager.argument;
+import static net.minecraft.server.command.CommandManager.literal;
 
-    protected TigerEntity(EntityType<? extends PathAwareEntity> type, World world) {
-        super(type, world);
-        this.setCustomName(Text.literal("ไทเกอร์"));
-        this.setCustomNameVisible(true);
-    }
-
-    public static DefaultAttributeContainer.Builder createAttributes() {
-        return PathAwareEntity.createMobAttributes()
-            .add(EntityAttributes.GENERIC_MAX_HEALTH, 30.0)
-            .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.30)
-            .add(EntityAttributes.GENERIC_FOLLOW_RANGE, 32.0);
-    }
+public class TigerNpcMod implements ModInitializer {
+    public static final String MOD_ID = "tigernpc";
+    public static final EntityType<TigerEntity> TIGER = Registry.register(
+            Registries.ENTITY_TYPE,
+            Identifier.of(MOD_ID, "tiger"),
+            FabricEntityTypeBuilder.create(SpawnGroup.CREATURE, TigerEntity::new)
+                    .dimensions(EntityDimensions.fixed(0.6f, 1.8f))
+                    .trackRangeBlocks(10)
+                    .build()
+    );
 
     @Override
-    protected void initGoals() {
-        this.goalSelector.add(2, new LookAtEntityGoal(this, PlayerEntity.class, 8.0f));
-        this.goalSelector.add(3, new WanderAroundFarGoal(this, 0.8));
-        this.goalSelector.add(4, new LookAroundGoal(this));
-    }
+    public void onInitialize() {
+        FabricDefaultAttributeRegistry.register(TIGER, TigerEntity.createAttributes());
 
-    @Override
-    public void tick() {
-        super.tick();
-        if (!getWorld().isClient && following && targetPlayer != null) {
-            PlayerEntity player = ((ServerWorld)getWorld()).getPlayerByUuid(targetPlayer);
-            if (player != null && distanceTo(player) > 2.5) getNavigation().startMovingTo(player, 1.05);
-        }
-        if (!getWorld().isClient && chatCooldown-- <= 0) {
-            chatCooldown = 20 * 90 + random.nextInt(20 * 90);
-            PlayerEntity nearby = getWorld().getClosestPlayer(this, 5.0);
-            if (nearby != null && random.nextInt(3) == 0) {
-                nearby.sendMessage(Text.literal("§eไทเกอร์: §f" + (random.nextBoolean() ? "ทำอะไรอยู่เหรอ?" : "อยู่ตรงนี้นะ มีอะไรเรียกได้เลย")), false);
+        // ระบบฟังแชตปกติ: พิมพ์คุยในแชตได้เลยไม่ต้องพิมพ์ /tiger chat
+        ServerMessageEvents.CHAT_MESSAGE.register((message, sender, params) -> {
+            TigerEntity tiger = TigerEntity.findNearest(sender);
+            if (tiger != null && tiger.distanceTo(sender) <= 16.0f) {
+                tiger.reply(sender, message.getContent().getString());
             }
-        }
-    }
+        });
 
-    public static TigerEntity findNearest(PlayerEntity player) {
-        return player.getWorld().getEntitiesByClass(TigerEntity.class,
-            new Box(player.getBlockPos()).expand(24), e -> true)
-            .stream().min(Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
-    }
-
-    public void setFollowing(boolean value) { this.following = value; }
-    public void setTargetPlayer(PlayerEntity player) { this.targetPlayer = player.getUuid(); }
-
-    public void reply(PlayerEntity player, String message) {
-        String m = message.toLowerCase();
-        String answer;
-        if (m.contains("สวัสดี") || m.contains("หวัดดี")) answer = "สวัสดี! วันนี้เป็นยังไงบ้าง?";
-        else if (m.contains("หิว") || m.contains("กิน")) answer = "ถ้ามีอาหารก็แบ่งกันได้นะ";
-        else if (m.contains("ตาม")) { following = true; targetPlayer = player.getUuid(); answer = "ได้เลย ฉันจะตามไป"; }
-        else if (m.contains("หยุด") || m.contains("อยู่")) { following = false; answer = "โอเค ฉันจะอยู่ตรงนี้"; }
-        else if (m.contains("กอด")) answer = "เข้ามาสิ"; 
-        else if (m.contains("รัก")) answer = "ขอบคุณนะ ฉันดีใจที่ได้อยู่เป็นเพื่อน";
-        else answer = "อืม... เล่าให้ฟังอีกหน่อยสิ";
-        player.sendMessage(Text.literal("§eไทเกอร์: §f" + answer), false);
-    }
-
-    @Override
-    public ActionResult interactMob(PlayerEntity player, Hand hand) {
-        ItemStack stack = player.getStackInHand(hand);
-        if (!stack.isEmpty() && (stack.isOf(Items.BREAD) || stack.isOf(Items.COOKED_BEEF) || stack.isOf(Items.COOKED_CHICKEN) || stack.isOf(Items.APPLE))) {
-            if (!player.getAbilities().creativeMode) stack.decrement(1);
-            if (getWorld() instanceof ServerWorld sw) heal(4.0f);
-            if (!getWorld().isClient) player.sendMessage(Text.literal("§eไทเกอร์: §fขอบคุณสำหรับอาหารนะ!"), true);
-            return ActionResult.SUCCESS;
-        }
-        if (!getWorld().isClient) player.sendMessage(Text.literal("§eไทเกอร์: §fมีอะไรเหรอ? ลองใช้ /tiger chat ตามด้วยข้อความดูสิ"), false);
-        return ActionResult.SUCCESS;
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
+            dispatcher.register(literal("tiger")
+                    .then(literal("spawn").executes(ctx -> {
+                        var player = ctx.getSource().getPlayerOrThrow();
+                        var world = (ServerWorld) player.getWorld();
+                        TigerEntity tiger = TIGER.create(world);
+                        if (tiger == null) return 0;
+                        BlockPos pos = player.getBlockPos().offset(player.getHorizontalFacing(), 2);
+                        tiger.refreshPositionAndAngles(pos, player.getYaw(), 0);
+                        world.spawnEntity(tiger);
+                        ctx.getSource().sendFeedback(() -> Text.literal("§aไทเกอร์: มาแล้ว! ลองพิมพ์คุยในแชตหรือคลิกขวาลูบหัวได้เลย"), false);
+                        return 1;
+                    }))
+                    .then(literal("follow").executes(ctx -> {
+                        TigerEntity tiger = TigerEntity.findNearest(ctx.getSource().getPlayerOrThrow());
+                        if (tiger == null) { ctx.getSource().sendError(Text.literal("ยังไม่พบไทเกอร์")); return 0; }
+                        tiger.setFollowing(true);
+                        tiger.setTargetPlayer(ctx.getSource().getPlayerOrThrow());
+                        ctx.getSource().sendFeedback(() -> Text.literal("§eไทเกอร์จะเดินตามคุณ"), false);
+                        return 1;
+                    }))
+                    .then(literal("stay").executes(ctx -> {
+                        TigerEntity tiger = TigerEntity.findNearest(ctx.getSource().getPlayerOrThrow());
+                        if (tiger == null) { ctx.getSource().sendError(Text.literal("ยังไม่พบไทเกอร์")); return 0; }
+                        tiger.setFollowing(false);
+                        ctx.getSource().sendFeedback(() -> Text.literal("§eไทเกอร์จะอยู่ตรงนี้"), false);
+                        return 1;
+                    }))
+                    .then(literal("unfollow").executes(ctx -> {
+                        TigerEntity tiger = TigerEntity.findNearest(ctx.getSource().getPlayerOrThrow());
+                        if (tiger == null) { ctx.getSource().sendError(Text.literal("ยังไม่พบไทเกอร์")); return 0; }
+                        tiger.setFollowing(false);
+                        ctx.getSource().sendFeedback(() -> Text.literal("§eไทเกอร์หยุดเดินตามแล้ว"), false);
+                        return 1;
+                    }))
+                    .then(literal("hug").executes(ctx -> {
+                        var player = ctx.getSource().getPlayerOrThrow();
+                        TigerEntity tiger = TigerEntity.findNearest(player);
+                        if (tiger == null) { ctx.getSource().sendError(Text.literal("ยังไม่พบไทเกอร์")); return 0; }
+                        tiger.triggerHug(player);
+                        return 1;
+                    }))
+                    .then(literal("chat").then(argument("message", StringArgumentType.greedyString()).executes(ctx -> {
+                        TigerEntity tiger = TigerEntity.findNearest(ctx.getSource().getPlayerOrThrow());
+                        if (tiger == null) { ctx.getSource().sendError(Text.literal("ยังไม่พบไทเกอร์")); return 0; }
+                        String msg = StringArgumentType.getString(ctx, "message");
+                        tiger.reply(ctx.getSource().getPlayerOrThrow(), msg);
+                        return 1;
+                    })))
+            );
+        });
     }
 }
