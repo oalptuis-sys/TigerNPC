@@ -1,4 +1,111 @@
-package th.tiger.npc;
+Night_
+        keam.ox
+        ไม่ระบุ
+        ﻿
+        นี่คือจุดเริ่มต้นของช่อง #ลาย
+        Night_ [FIG],  — 10/7/2567 1:03
+        ♢» -〝 ----------〞 •  ♢
+        [FIG],
+        Night_ [FIG],  — 10/7/2567 1:04
+        ดิสช่อง
+        ❖• - •☆-----------☆◦❖
+        [FIG],
+        Night_ [FIG],  — 10/7/2567 1:07
+        ของร้าน
+        ◈ ▸ ----------- ◂  ◈
+        [FIG],
+        Night_ [FIG],  — 10/7/2567 1:12
+        ร้าน
+        Night_ [FIG],  — 17/11/2567 20:46
+        ⚜---------------❖แบบฟอร์มนักเรียน❖---------------⚜︎
+
+        ชื่อ
+
+        ➔
+
+        ชื่อเล่น
+
+        ➔
+
+        อายุ
+
+        ➔
+
+        เพศ
+
+        ➔
+
+        นิสัย
+
+        ➔
+
+        น้ำหนัก
+
+        ➔
+
+        ส่วนสูง
+
+        ➔
+
+        จุดแข็ง
+
+        ➔
+
+        จุดอ่อน
+
+        ➔
+
+        ความสามารถ
+
+        ➔
+
+        เวทมนต์ธาตุหลัก
+
+        ➔
+
+        สิ่งที่ชอบ
+
+        ➔
+
+        สิ่งที่ไม่ชอบ
+
+        ➔
+
+        งานอดิเรก
+
+        ➔
+
+        ประวัติ
+
+        ➔
+
+        ⚜-----------------------❖ꕥ❖-----------------------⚜︎
+        Night_ [FIG],  — 13/5/2568 12:06
+        คิง ผู้ที่ถูกเอาตัวไป และ คาเงะโอะ ที่ไม่สามารถชิงตัวเพื่อนกับมาได้
+        #akashihighschoolคิง
+        #akashihighschoolคาเงะโอะ
+        #AkashiHighSchool #akashihighschool #TheLastLightOverAkashi #thelastlightoverakashi #rebootprojectss3 #rebootproject #RB
+        Night_ [FIG],  — 1:34
+        package th.tiger.npc;
+
+import com.mojang.brigadier.arguments.StringArgumentType;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
+
+message.txt
+        7 KB
+        package th.tiger.npc;
+
+import com.mojang.brigadier.arguments.StringArgumentType;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
+
+message.txt
+        7 KB
+        ﻿
+        package th.tiger.npc;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.api.ModInitializer;
@@ -95,4 +202,3 @@ public class TigerNpcMod implements ModInitializer {
         });
     }
 }
-

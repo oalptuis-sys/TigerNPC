@@ -95,3 +95,4 @@ public class TigerNpcMod implements ModInitializer {
         });
     }
 }
+
