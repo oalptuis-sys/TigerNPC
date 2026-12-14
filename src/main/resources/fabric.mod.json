@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "tigernpc",
+  "version": "${version}",
+  "name": "Tiger NPC",
+  "description": "A Thai-speaking companion NPC named Tiger.",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["th.tiger.npc.TigerNpcMod"],
+    "client": ["th.tiger.npc.TigerNpcClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
